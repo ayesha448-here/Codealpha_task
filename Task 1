@@ -1,0 +1,208 @@
+#include <iostream>
+#include <fstream>
+#include <vector>
+using namespace std;
+class Task
+{
+private:
+    int id;
+    string title;
+    string category;
+    bool completed;
+
+public:
+    Task(int id, string title, string category)
+        : id(id), title(title), category(category), completed(false) {}
+
+    int getId() 
+    const 
+    { 
+        return id; 
+    }
+    string getTitle() 
+    const 
+    { return title; 
+    }
+    string getCategory() 
+    const 
+    { 
+        return category;
+     }
+    bool isCompleted() 
+    const 
+    { return completed; 
+    }
+
+    void markCompleted() 
+    { 
+        completed = true; 
+    }
+
+    void display() 
+    const
+     {
+        cout << id << "\t" << title << "\t" << category << "\t"
+             << (completed ? "[DONE]" : "[PENDING]") << "\n";
+    }
+
+    string serialise() const
+     {
+        return to_string(id) + "|" + title + "|" + category + "|" + (completed ? "1" : "0");
+    }
+
+    static Task deserialise(const string& line) 
+    {
+        size_t p1 = line.find('|');
+        size_t p2 = line.find('|', p1 + 1);
+        size_t p3 = line.find('|', p2 + 1);
+        int id = stoi(line.substr(0, p1));
+        string title = line.substr(p1 + 1, p2 - p1 - 1);
+        string category = line.substr(p2 + 1, p3 - p2 - 1);
+        bool done = (line.substr(p3 + 1) == "1");
+        Task t(id, title, category);
+        if (done) t.markCompleted();
+        return t;
+    }
+};
+
+class TaskManager 
+{
+private:
+    vector<Task> tasks;
+    int nextId;
+    string FILE_NAME = "tasks.txt";
+
+public:
+    TaskManager() : nextId(1) 
+    { 
+        loadFromFile(); 
+    }
+
+    void addTask() 
+    {
+        string title, category;
+        cout << "Enter task title: ";
+        cin >> title;
+        cout << "Enter category: ";
+        cin >> category;
+        tasks.push_back(Task(nextId++, title, category));
+        saveToFile();
+        cout << "Task added.\n";
+    }
+
+    void markCompleted()
+    {
+        if (tasks.empty()) 
+        { 
+            cout << "No tasks.\n"; return; 
+        }
+        viewPending();
+        int id;
+        cout << "Enter task ID: ";
+        cin >> id;
+        for (Task& t : tasks) 
+        {
+            if (t.getId() == id) 
+            {
+                t.markCompleted();
+                saveToFile();
+                cout << "Task completed.\n";
+                return;
+            }
+        }
+        cout << "ID not found.\n";
+    }
+
+    void viewPending() const
+     {
+        cout << "ID\tTitle\tCategory\tStatus\n";
+        for (const Task& t : tasks)
+            if (!t.isCompleted()) t.display();
+    }
+
+    void viewCompleted() const 
+    {
+        cout << "ID\tTitle\tCategory\tStatus\n";
+        for (const Task& t : tasks)
+            if (t.isCompleted()) t.display();
+    }
+
+    void viewAll() const 
+    {
+        cout << "ID\tTitle\tCategory\tStatus\n";
+        for (const Task& t : tasks) t.display();
+    }
+
+    void deleteTask() 
+    {
+        viewAll();
+        int id;
+        cout << "Enter task ID to delete: ";
+        cin >> id;
+        for (auto it = tasks.begin(); it != tasks.end(); ++it) {
+            if (it->getId() == id) {
+                tasks.erase(it);
+                saveToFile();
+                cout << "Task deleted.\n";
+                return;
+            }
+        }
+        cout << "ID not found.\n";
+    }
+
+    void saveToFile() const 
+    {
+        ofstream outFile(FILE_NAME);
+        outFile << nextId << "\n";
+        for (const Task& t : tasks) outFile << t.serialise() << "\n";
+        outFile.close();
+    }
+
+    void loadFromFile() 
+    {
+        ifstream inFile(FILE_NAME);
+        if (!inFile) return;
+        inFile >> nextId;
+        string line;
+        getline(inFile, line);
+        while (getline(inFile, line))
+            if (!line.empty()) tasks.push_back(Task::deserialise(line));
+        inFile.close();
+    }
+};
+
+void showMenu() 
+{
+    cout << "\n TASK MANAGER \n";
+    cout << "1. Add Task\n";
+    cout << "2. Mark Completed\n";
+    cout << "3. View Pending\n";
+    cout << "4. View Completed\n";
+    cout << "5. View All\n";
+    cout << "6. Delete Task\n";
+    cout << "7. Exit\n";
+    cout << "Choice: ";
+}
+
+int main() 
+{
+    TaskManager manager;
+    int choice;
+    do {
+        showMenu();
+        cin >> choice;
+        switch (choice) 
+        {
+            case 1: manager.addTask(); break;
+            case 2: manager.markCompleted(); break;
+            case 3: manager.viewPending(); break;
+            case 4: manager.viewCompleted(); break;
+            case 5: manager.viewAll(); break;
+            case 6: manager.deleteTask(); break;
+            case 7: cout << "Goodbye.\n"; break;
+            default: cout << "Enter 1-7.\n";
+        }
+    }
+     while (choice != 7);
+    return 0;
+}
